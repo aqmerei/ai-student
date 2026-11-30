@@ -42,9 +42,9 @@ async function passwordHash(password,salt) {
   return Buffer.from(await hashPassword(password,salt,keySize,{N:32768,r:8,p:1,maxmem:64 * 1024 * 1024}));
 }
 
-export async function provision(path,action,login) {
+export async function provision(path,action,login,initialPassword) {
   if (!validLogin(login)) throw new Error('Use 3–40 lowercase Latin letters, digits, dots, dashes or underscores. Start with a letter or digit.');
-  const password = randomBytes(15).toString('base64url');
+  const password = initialPassword ?? randomBytes(15).toString('base64url');
   const salt = randomBytes(saltSize);
   const hash = salt.toString('hex') + ':' + (await passwordHash(password,salt)).toString('hex');
   const db = openDatabase(path);
@@ -60,6 +60,18 @@ export async function provision(path,action,login) {
   } catch (error) { db.exec('ROLLBACK'); throw error; }
   finally { db.close(); }
   return password;
+}
+
+if (process.env.RENDER_EXTERNAL_URL && process.env.JURY_DEMO_PASSWORD) {
+  const password = process.env.JURY_DEMO_PASSWORD;
+  if (password.length < 16 || password.length > 128) {
+    throw new Error('JURY_DEMO_PASSWORD must contain 16–128 characters.');
+  }
+  try {
+    await provision(process.env.AI_STUDENT_DB || defaultDatabase,'create','jury-demo',password);
+  } catch (error) {
+    if (error.errcode !== 2067) throw error;
+  }
 }
 
 export async function readJson(req,limit) {
