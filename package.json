@@ -1,0 +1,1 @@
+{"name":"ai-student","private":true,"engines":{"node":"22.20.0"},"scripts":{"start":"node server.mjs","test":"node --test app.test.mjs"}}
